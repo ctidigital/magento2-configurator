@@ -10,7 +10,7 @@
     ],
     "require": {
         "symfony/yaml": ">=4.0",
-        "firegento/fastsimpleimport": "2.0.1",
+        "firegento/fastsimpleimport": "^2.0",
         "ext-exif": "*"
     },
     "require-dev": {

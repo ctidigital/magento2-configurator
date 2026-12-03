@@ -7,8 +7,11 @@ use CtiDigital\Configurator\Exception\ComponentException;
 use CtiDigital\Configurator\Api\LoggerInterface;
 use Magento\Cms\Api\Data\PageInterfaceFactory;
 use Magento\Cms\Api\PageRepositoryInterface;
+use Magento\Cms\Model\ResourceModel\Page as PageResource;
+use Magento\Cms\Model\ResourceModel\Page\CollectionFactory as PageCollectionFactory;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Store\Api\StoreRepositoryInterface;
+use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
 
 class Pages implements ComponentInterface
@@ -39,22 +42,38 @@ class Pages implements ComponentInterface
     private $log;
 
     /**
+     * @var PageCollectionFactory
+     */
+    private $pageCollectionFactory;
+
+    /**
+     * @var PageResource
+     */
+    private $pageResource;
+
+    /**
      * Pages constructor.
      * @param PageRepositoryInterface $pageRepository
      * @param PageInterfaceFactory $pageFactory
      * @param StoreRepositoryInterface $storeRepository
      * @param LoggerInterface $log
+     * @param PageCollectionFactory $pageCollectionFactory
+     * @param PageResource $pageResource
      */
     public function __construct(
         PageRepositoryInterface $pageRepository,
         PageInterfaceFactory $pageFactory,
         StoreRepositoryInterface $storeRepository,
-        LoggerInterface $log
+        LoggerInterface $log,
+        PageCollectionFactory $pageCollectionFactory,
+        PageResource $pageResource
     ) {
         $this->pageFactory = $pageFactory;
         $this->pageRepository = $pageRepository;
         $this->storeRepository = $storeRepository;
         $this->log = $log;
+        $this->pageCollectionFactory = $pageCollectionFactory;
+        $this->pageResource = $pageResource;
     }
 
     /**
@@ -89,10 +108,10 @@ class Pages implements ComponentInterface
                 if (isset($pageData['stores'])) {
                     foreach ($pageData['stores'] as $storeCode) {
                         $store = $this->storeRepository->get($storeCode);
-                        $pageId = $this->pageFactory->create()->checkIdentifier($identifier, $store->getId());
+                        $pageId = $this->getPageIdByIdentifier($identifier, $store->getId());
                     }
                 } else {
-                    $pageId = $this->pageFactory->create()->checkIdentifier($identifier, 0);
+                    $pageId = $this->getPageIdByIdentifier($identifier, Store::DEFAULT_STORE_ID);
                 }
 
                 /** @var \Magento\Cms\Api\Data\PageInterface $page */
@@ -167,6 +186,34 @@ class Pages implements ComponentInterface
         } catch (NoSuchEntityException $e) {
             $this->log->logError($e->getMessage());
         }
+    }
+
+    /**
+     * Find a page id by identifier and store, including disabled pages that checkIdentifier() skips
+     */
+    private function getPageIdByIdentifier($identifier, $storeId)
+    {
+        $pages = $this->pageCollectionFactory->create()
+            ->addFieldToFilter('identifier', $identifier);
+
+        $pageId = false;
+        $matchedStoreId = null;
+        $allowedStoreIds = [Store::DEFAULT_STORE_ID, (int) $storeId];
+        // Like checkIdentifier(), a page assigned to the store wins over one assigned to all store views.
+        foreach ($pages as $page) {
+            foreach ($this->pageResource->lookupStoreIds($page->getId()) as $pageStoreId) {
+                $pageStoreId = (int) $pageStoreId;
+                if (!in_array($pageStoreId, $allowedStoreIds, true)) {
+                    continue;
+                }
+                if ($matchedStoreId === null || $pageStoreId > $matchedStoreId) {
+                    $matchedStoreId = $pageStoreId;
+                    $pageId = $page->getId();
+                }
+            }
+        }
+
+        return $pageId;
     }
 
     /**

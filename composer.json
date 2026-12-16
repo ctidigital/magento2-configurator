@@ -21,7 +21,7 @@
         "phpunit/phpunit": "~9.5.20",
         "magento/magento-coding-standard": "*"
     },
-    "version": "4.0.1",
+    "version": "4.0.2",
     "autoload": {
         "files": [
             "registration.php"

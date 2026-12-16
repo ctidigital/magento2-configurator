@@ -23,6 +23,38 @@ If you symlink the `Samples\Components` directory 1 level outside the Magento Ro
 ### CLI Based Logging Styles
 @todo
 
+## Security Advisories (maintainers)
+
+A fixed release alone does not warn users; `composer audit` and Dependabot rely on a published GitHub security advisory. After fixing a vulnerability:
+
+1) Tag the fixed release and confirm it is visible on Packagist.
+2) In the repository go to Security > Advisories and accept the private report as a draft (or click "New draft security advisory").
+3) Fill in the form:
+   - Title: what an attacker can do, and where.
+   - CVE: "Request CVE ID later" if none exists yet.
+   - Ecosystem `Composer`, package name `ctidigital/magento2-configurator`, affected versions (e.g. `>= 4.0.0, < 4.0.2`) and the first patched version.
+   - Severity and the closest CWE.
+   - Credit the reporter as "Finder".
+   - Description, linking directly to the fix commit, without exploit code:
+```
+### Impact
+A [visitor / logged-in customer / admin user] can [what they can do] through [command, component or route].
+
+### Patches
+Fixed in <version>. Upgrade with:
+composer require ctidigital/magento2-configurator:^<version>
+
+### Workarounds
+[A setting or configuration that avoids the issue, or "None".]
+
+### References
+- Fix: https://github.com/ctidigital/magento2-configurator/commit/<sha>
+```
+4) Request the CVE if needed, then "Publish advisory".
+5) Verify: the advisory appears under `/security/advisories` (check in a private window), then within 72 hours at `https://github.com/advisories` and `https://packagist.org/api/security-advisories/?packages[]=ctidigital/magento2-configurator`. Run `composer audit` in a project with an affected version.
+
+Private vulnerability reporting must be enabled under Settings > Advisories for the reporting link in `SECURITY.md` to work.
+
 ## Pull Requests
 
 Before submitting a pull request there are a few things that you should ensure. These include:

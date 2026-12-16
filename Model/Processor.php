@@ -479,15 +479,10 @@ class Processor
      */
     private function getRemoteContentExtension($source)
     {
-        try {
+        $headers = $this->readSource($source, static function () use ($source) {
             // phpcs:ignore Magento2.Functions.DiscouragedFunction
-            $streamContext = stream_context_create(['ssl' => ['verify_peer' => false, 'verify_peer_name' => false]]);
-        } catch (Exception $e) {
-            return '';
-        }
-
-        // phpcs:ignore Magento2.Functions.DiscouragedFunction
-        $headers = get_headers($source, 1, $streamContext);
+            return get_headers($source, 1);
+        });
         $contentType = array_key_exists('Content-Type', $headers) ? $headers['Content-Type'] : '';
 
         // Parse the 'extension' from the content type
@@ -503,15 +498,39 @@ class Processor
      */
     public function getRemoteData($source)
     {
-        try {
+        return $this->readSource($source, static function () use ($source) {
             // phpcs:ignore Magento2.Functions.DiscouragedFunction
-            $streamContext = stream_context_create(['ssl' => ['verify_peer' => false, 'verify_peer_name' => false]]);
-        } catch (Exception $e) {
-            return '';
-        }
+            return file_get_contents($source);
+        });
+    }
+
+    /**
+     * Runs a read of $source and turns a failure into a ComponentException that includes PHP's reason
+     * (for example a failed TLS certificate verification).
+     *
+     * @param string $source
+     * @param callable $read
+     * @return mixed
+     * @throws ComponentException
+     */
+    private function readSource($source, callable $read)
+    {
+        $reasons = [];
         // phpcs:ignore Magento2.Functions.DiscouragedFunction
-        $remoteFile = file_get_contents($source, false, $streamContext);
-        return $remoteFile;
+        set_error_handler(static function ($severity, $message) use (&$reasons) {
+            $reasons[] = $message;
+            return true;
+        });
+        try {
+            $result = $read();
+        } finally {
+            restore_error_handler();
+        }
+
+        if ($result === false) {
+            throw new ComponentException(sprintf('Could not read source "%s": %s', $source, implode(' ', $reasons)));
+        }
+        return $result;
     }
 
     /**
@@ -529,26 +548,10 @@ class Processor
      */
     private function getFileHandle($source)
     {
-        // Get a handle to the source data, whether it's remote or local
-        if ($this->isSourceRemote($source)) {
-            try {
-                // phpcs:ignore Magento2.Functions.DiscouragedFunction
-                $streamContext = stream_context_create(['ssl' =>
-                    [
-                        'verify_peer' => false,
-                        'verify_peer_name' => false
-                    ]
-                ]);
-
-                // phpcs:ignore Magento2.Functions.DiscouragedFunction
-                return fopen($source, 'r', false, $streamContext);
-            } catch (Exception $ex) {
-                throw new ComponentException("Can't open CSV source for reading: {$ex->getMessage()}");
-            }
-        }
-
-        // phpcs:ignore Magento2.Functions.DiscouragedFunction
-        return fopen($source, 'r');
+        return $this->readSource($source, static function () use ($source) {
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction
+            return fopen($source, 'r');
+        });
     }
 
     /**

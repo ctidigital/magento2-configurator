@@ -10,17 +10,18 @@
     ],
     "require": {
         "symfony/yaml": ">=4.0",
-        "firegento/fastsimpleimport": "^2.0",
-        "ext-exif": "*"
+        "firegento/fastsimpleimport": "^2.0",,
+        "ext-exif": "*",
+        "php": ">=8.3"
     },
     "require-dev": {
         "phpmd/phpmd": "^2.12.0",
-        "squizlabs/php_codesniffer": "~3.6.0",
+        "squizlabs/php_codesniffer": "^3.13.6",
         "sebastian/phpcpd": "^6.0.3",
-        "phpunit/phpunit": "~9.5.20",
+        "phpunit/phpunit": "^9.6.33",
         "magento/magento-coding-standard": "*"
     },
-    "version": "4.0.0",
+    "version": "4.0.2",
     "autoload": {
         "files": [
             "registration.php"

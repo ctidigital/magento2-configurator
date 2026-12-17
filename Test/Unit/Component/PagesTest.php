@@ -60,7 +60,7 @@ class PagesTest extends TestCase
             return $page;
         });
 
-        // Page::checkIdentifier() only matches active pages, so it never finds the pages these tests set up.
+        // Existing pages are found through the page collection, not Page::checkIdentifier(), so the stub finds none.
         $this->pageFactory = $this->createMock(PageInterfaceFactory::class);
         $this->pageFactory->method('create')->willReturnCallback(function () {
             return $this->createPage(['checkIdentifier' => false]);
@@ -86,11 +86,26 @@ class PagesTest extends TestCase
         );
     }
 
-    public function testInactivePageIsUpdatedInsteadOfDuplicated()
+    /**
+     * @return array
+     */
+    public function pageStatusProvider()
+    {
+        return [
+            'active page' => ['1'],
+            'disabled page' => ['0'],
+        ];
+    }
+
+    /**
+     * @dataProvider pageStatusProvider
+     * @param string $isActive
+     */
+    public function testExistingPageIsUpdatedInsteadOfDuplicated($isActive)
     {
         $this->givenExistingPages([5 => [0]]);
         $existing = $this->createPage(['page_id' => 5, 'identifier' => 'my-test-page', 'title' => 'Old title']);
-        $existing->setData('is_active', '0');
+        $existing->setData('is_active', $isActive);
         $this->pageRepository->expects($this->once())->method('getById')->with(5)->willReturn($existing);
         $this->collection->expects($this->once())
             ->method('addFieldToFilter')
@@ -98,7 +113,7 @@ class PagesTest extends TestCase
             ->willReturnSelf();
 
         $this->pages->execute([
-            'my-test-page' => ['page' => [['title' => 'New title', 'is_active' => 0]]]
+            'my-test-page' => ['page' => [['title' => 'New title', 'is_active' => $isActive]]]
         ]);
 
         $this->assertCount(1, $this->savedPages);

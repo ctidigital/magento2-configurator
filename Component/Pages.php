@@ -189,7 +189,11 @@ class Pages implements ComponentInterface
     }
 
     /**
-     * Find a page id by identifier and store, including disabled pages that checkIdentifier() skips
+     * Find the id of the page with this identifier that is assigned to the store or to all store views
+     *
+     * @param string $identifier
+     * @param int|string $storeId
+     * @return int|string|false The page id, or false when no page matches
      */
     private function getPageIdByIdentifier($identifier, $storeId)
     {
